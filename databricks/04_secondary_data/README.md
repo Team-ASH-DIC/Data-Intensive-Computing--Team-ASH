@@ -29,3 +29,13 @@ The supplied forecast sample does not overlap with the dates of the current NASA
 ## Reproduction
 
 Run the environment setup notebook, upload the HRRR CSV file to the secondary data volume and execute the secondary data notebook.
+
+## Dataset Compatibility Validation
+
+We checked the temporal and geographical coverage of the HRRR forecast sample before attempting integration with NASA IMERG.
+
+The HRRR sample contains 4,470 records with a forecast lead time of 48 hours, valid on June 1, 2025, at 00:00 UTC.
+
+Our NASA sample represents hourly rainfall accumulation ending on August 4, 2025, at 00:00 UTC.
+
+The temporal compatibility query returned zero matching intervals. Additional historical forecast data is therefore required before performing spatial alignment and forecast evaluation.
