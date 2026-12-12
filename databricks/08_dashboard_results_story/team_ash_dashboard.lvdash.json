@@ -1,0 +1,622 @@
+{
+  "datasets": [
+    {
+      "name": "d000e634",
+      "displayName": "Model Performance",
+      "queryLines": [
+        "SELECT\n",
+        "    model,\n",
+        "    ROUND(MAE, 4) AS mae,\n",
+        "    ROUND(RMSE, 4) AS rmse\n",
+        "FROM workspace.team_ash.gold_model_metrics"
+      ]
+    },
+    {
+      "name": "97491c63",
+      "displayName": "Final Model Performance",
+      "queryLines": [
+        "SELECT\n",
+        "    model,\n",
+        "    mae,\n",
+        "    rmse,\n",
+        "    bias,\n",
+        "    observations\n",
+        "FROM workspace.team_ash.gold_model_metrics_extended\n",
+        "WHERE evaluation_scope = 'Overall'"
+      ]
+    },
+    {
+      "name": "3e91c518",
+      "displayName": "State Rainfall Rankings",
+      "queryLines": [
+        "SELECT\n",
+        "    state_name,\n",
+        "    state_code,\n",
+        "    heavy_rainfall_percentage,\n",
+        "    mean_accumulated_rainfall_mm,\n",
+        "    peak_rainfall_mm_hr\n",
+        "FROM workspace.team_ash.gold_state_rainfall_full\n",
+        "ORDER BY heavy_rainfall_percentage DESC\n",
+        "LIMIT 10"
+      ]
+    },
+    {
+      "name": "98b94bfd",
+      "displayName": "Daily Rainfall Trends",
+      "queryLines": [
+        "SELECT\n",
+        "    rainfall_date,\n",
+        "    heavy_rainfall_percentage,\n",
+        "    heavy_rainfall_observations,\n",
+        "    mean_daily_accumulation_mm\n",
+        "FROM workspace.team_ash.gold_conus_daily_full\n",
+        "ORDER BY rainfall_date"
+      ]
+    },
+    {
+      "name": "2f026e42",
+      "displayName": "Date-wise Model Performance",
+      "queryLines": [
+        "SELECT\n",
+        "    forecast_date,\n",
+        "    model,\n",
+        "    mae,\n",
+        "    rmse,\n",
+        "    bias\n",
+        "FROM workspace.team_ash.gold_daily_model_performance\n",
+        "WHERE evaluation_scope = 'Overall'\n",
+        "ORDER BY forecast_date, model"
+      ]
+    },
+    {
+      "name": "ed2fcc63",
+      "displayName": "Geographical ML Impact",
+      "queryLines": [
+        "WITH impact AS (\n",
+        "    SELECT\n",
+        "        CASE\n",
+        "            WHEN lr_rmse_improvement_mm > 0\n",
+        "                THEN 'Improved'\n",
+        "            WHEN lr_rmse_improvement_mm < 0\n",
+        "                THEN 'Worsened'\n",
+        "            ELSE 'Unchanged'\n",
+        "        END AS impact_category\n",
+        "    FROM workspace.team_ash.gold_grid_model_error_extended\n",
+        ")\n",
+        "SELECT\n",
+        "    impact_category,\n",
+        "    COUNT(*) AS grid_locations\n",
+        "FROM impact\n",
+        "GROUP BY impact_category"
+      ]
+    },
+    {
+      "name": "4c44e62b",
+      "displayName": "AI Prompt Evaluation",
+      "queryLines": [
+        "\n",
+        "SELECT\n",
+        "    prompt_type,\n",
+        "    SUM(score) AS total_score,\n",
+        "    COUNT(*) AS maximum_score,\n",
+        "    CONCAT(\n",
+        "        CAST(SUM(score) AS STRING),\n",
+        "        '/',\n",
+        "        CAST(COUNT(*) AS STRING)\n",
+        "    ) AS score_label\n",
+        "FROM workspace.team_ash.gold_ai_evaluation_extended\n",
+        "GROUP BY prompt_type\n",
+        "ORDER BY prompt_type\n"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "bcc34468",
+      "displayName": "Final Rainfall Analytics",
+      "layout": [
+        {
+          "widget": {
+            "name": "model-performance",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "97491c63",
+                  "fields": [
+                    {
+                      "name": "model",
+                      "expression": "`model`"
+                    },
+                    {
+                      "name": "avg(mae)",
+                      "expression": "AVG(`mae`)"
+                    },
+                    {
+                      "name": "avg(rmse)",
+                      "expression": "AVG(`rmse`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "showDescription": false,
+                "title": {
+                  "value": "`Final Model Performance — Overall (mm)`",
+                  "fields": []
+                }
+              },
+              "version": 3,
+              "mark": {
+                "layout": "group"
+              },
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "model",
+                  "displayName": "Forecast Approach",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "fields": [
+                    {
+                      "fieldName": "avg(mae)"
+                    },
+                    {
+                      "fieldName": "avg(rmse)"
+                    }
+                  ],
+                  "format": {
+                    "type": "number-plain",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "exact",
+                      "places": 4
+                    }
+                  },
+                  "axis": {
+                    "title": "Prediction Error (mm)"
+                  }
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 0,
+            "width": 9,
+            "height": 9
+          }
+        },
+        {
+          "widget": {
+            "name": "top-10-states-heavy-rainfall-frequency",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "3e91c518",
+                  "fields": [
+                    {
+                      "name": "avg(heavy_rainfall_percentage)",
+                      "expression": "AVG(`heavy_rainfall_percentage`)"
+                    },
+                    {
+                      "name": "state_name",
+                      "expression": "`state_name`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "showDescription": false,
+                "title": {
+                  "value": "Top 10 States by Heavy Rainfall Frequency (%)",
+                  "fields": []
+                }
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "avg(heavy_rainfall_percentage)",
+                  "axis": {
+                    "title": "Heavy rainfall frequency (%)"
+                  },
+                  "format": {
+                    "type": "number-plain",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 3
+                    }
+                  },
+                  "displayName": "Observation Date (UTC) ",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "y": {
+                  "fieldName": "state_name",
+                  "displayName": "State",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "x-reversed"
+                    }
+                  }
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 9,
+            "width": 9,
+            "height": 9
+          }
+        },
+        {
+          "widget": {
+            "name": "daily-heavy-rainfall-frequency-across-conus",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "98b94bfd",
+                  "fields": [
+                    {
+                      "name": "daily(rainfall_date)",
+                      "expression": "DATE_TRUNC(\"DAY\", `rainfall_date`)"
+                    },
+                    {
+                      "name": "avg(heavy_rainfall_percentage)",
+                      "expression": "AVG(`heavy_rainfall_percentage`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Daily Heavy Rainfall Frequency Across CONUS (%)",
+                  "fields": []
+                }
+              },
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "daily(rainfall_date)",
+                  "displayName": "Observation Date (UTC)",
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "fieldName": "avg(heavy_rainfall_percentage)",
+                  "axis": {
+                    "title": "Heavy rainfall frequency (%)"
+                  },
+                  "displayName": "Heavy Rainfall Frequency (%)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 18,
+            "width": 9,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "forecast-rmse-held-out-dates",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "2f026e42",
+                  "fields": [
+                    {
+                      "name": "model",
+                      "expression": "`model`"
+                    },
+                    {
+                      "name": "daily(forecast_date)",
+                      "expression": "DATE_TRUNC(\"DAY\", `forecast_date`)"
+                    },
+                    {
+                      "name": "avg(rmse)",
+                      "expression": "AVG(`rmse`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Forecast RMSE Across Held-Out Dates (mm)",
+                  "fields": []
+                }
+              },
+              "version": 3,
+              "mark": {
+                "layout": "group"
+              },
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "daily(forecast_date)",
+                  "displayName": "Forecast Verification Date (UTC)",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "avg(rmse)",
+                  "displayName": "RMSE (mm)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "model",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 25,
+            "width": 9,
+            "height": 10
+          }
+        },
+        {
+          "widget": {
+            "name": "geographical-impact-linear-regression",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ed2fcc63",
+                  "fields": [
+                    {
+                      "name": "sum(grid_locations)",
+                      "expression": "SUM(`grid_locations`)"
+                    },
+                    {
+                      "name": "impact_category",
+                      "expression": "`impact_category`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Geographical Impact of Linear Regression - RMSE ",
+                  "fields": []
+                }
+              },
+              "version": 3,
+              "widgetType": "pie",
+              "encodings": {
+                "angle": {
+                  "fieldName": "sum(grid_locations)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Grid Locations"
+                },
+                "color": {
+                  "fieldName": "impact_category",
+                  "scale": {
+                    "type": "categorical",
+                    "mappings": [
+                      {
+                        "value": "Improved",
+                        "color": {
+                          "themeColorType": "visualizationColors",
+                          "position": 3
+                        }
+                      },
+                      {
+                        "value": "Worsened",
+                        "color": {
+                          "themeColorType": "visualizationColors",
+                          "position": 4
+                        }
+                      },
+                      {
+                        "value": "Unchanged",
+                        "color": {
+                          "themeColorType": "visualizationColors",
+                          "position": 9
+                        }
+                      }
+                    ]
+                  }
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 35,
+            "width": 9,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "generative-ai-prompt-quality-evaluation",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "4c44e62b",
+                  "fields": [
+                    {
+                      "name": "prompt_type",
+                      "expression": "`prompt_type`"
+                    },
+                    {
+                      "name": "score_label",
+                      "expression": "`score_label`"
+                    },
+                    {
+                      "name": "sum(total_score)",
+                      "expression": "SUM(`total_score`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Generative AI — Prompt Quality Evaluation (Out of 6)",
+                  "fields": []
+                }
+              },
+              "version": 3,
+              "mark": {
+                "colors": [
+                  {
+                    "themeColorType": "visualizationColors",
+                    "position": 1
+                  }
+                ]
+              },
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "prompt_type",
+                  "displayName": "Prompt Type",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "sum(total_score)",
+                  "displayName": "Evaluation Score (out of 6)",
+                  "scale": {
+                    "type": "quantitative",
+                    "domain": {
+                      "type": "custom",
+                      "max": 6
+                    },
+                    "reverse": false
+                  }
+                },
+                "color": {
+                  "fieldName": "prompt_type",
+                  "scale": {
+                    "type": "categorical",
+                    "mappings": [
+                      {
+                        "value": "Structured Prompt",
+                        "color": {
+                          "themeColorType": "visualizationColors",
+                          "position": 3
+                        }
+                      },
+                      {
+                        "value": "Basic Prompt",
+                        "color": {
+                          "themeColorType": "visualizationColors",
+                          "position": 6
+                        }
+                      }
+                    ]
+                  }
+                },
+                "label": {
+                  "show": true,
+                  "text": {
+                    "fieldName": "score_label",
+                    "displayName": "Evaluation Score (out of 6)"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 42,
+            "width": 9,
+            "height": 8
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    }
+  ],
+  "uiSettings": {
+    "theme": {
+      "widgetHeaderAlignment": "ALIGNMENT_UNSPECIFIED"
+    },
+    "applyModeEnabled": false
+  }
+}
